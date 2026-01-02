@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Try-Bank Ultimate Corporate Edition</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        /* ========================================
+           БЛОК 1: ГЛОБАЛЬНЫЕ СТИЛИ (CSS ДИЗАЙН-СИСТЕМА)
+           ========================================
+        */
+        :root {
+            --sber-main: #21a038;
+            --sber-gradient: linear-gradient(135deg, #1d976c 0%, #93f9b9 100%);
+            --sber-dark: #008134;
+            --bg-gray: #f4f4f4;
+            --text-dark: #333333;
+            --text-gray: #7b7b7b;
+            --white: #ffffff;
+            --shadow-soft: 0 10px 25px rgba(0,0,0,0.05);
+            --radius-main: 20px;
+        }
+
+        * {
+            box-sizing: border-box;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #222; /* Фон вокруг телефона */
+            display: flex;
+            justify-content: center;
+            color: var(--text-dark);
+        }
+
+        /* Контейнер приложения (вид смартфона) */
+        #app-shell {
+            width: 100%;
+            max-width: 480px;
+            background: var(--bg-gray);
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        /* Кастомный Скроллбар */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #ddd; border-radius: 10px; }
+
+        /* ========================================
+           БЛОК 2: ЭКРАНЫ И ПЕРЕХОДЫ
+           ========================================
+        */
+        .screen {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            padding-bottom: 80px; /* Для навигации */
+            overflow-y: auto;
+            background: var(--bg-gray);
+            animation: screenSlide 0.4s cubic-bezier(0.1, 0.7, 0.1, 1);
+        }
+
+        @keyframes screenSlide {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .screen.active { display: flex; }
+
+        /* ========================================
+           БЛОК 3: КОМПОНЕНТЫ ИНТЕРФЕЙСА
+           ========================================
+        */
+        
+        /* Шапка */
+        .top-nav-bar {
+            background: var(--white);
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid #eee;
+        }
+
+        .brand-logo {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--sber-main);
+            display: flex;
+            align-items: center;
+        }
+
+        .brand-logo i { margin-right: 8px; font-style: normal; }
+
+        /* Банковская карта */
+        .premium-card {
+            margin: 20px;
+            padding: 25px;
+            background: var(--sber-gradient);
+            border-radius: var(--radius-main);
+            color: white;
+            box-shadow: 0 15px 35px rgba(33, 160, 56, 0.25);
+            position: relative;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card-chip {
+            width: 45px;
+            height: 35px;
+            background: linear-gradient(135deg, #ffd700, #b8860b);
+            border-radius: 6px;
+        }
+
+        .card-details {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 19px;
+            letter-spacing: 2px;
+            margin: 20px 0;
+        }
+
+        .card-holder {
+            text-transform: uppercase;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .balance-container {
+            padding: 0 20px;
+            margin-bottom: 20px;
+        }
+
+        .balance-label { font-size: 12px; color: var(--text-gray); font-weight: 600; text-transform: uppercase; }
+        .main-balance { font-size: 38px; font-weight: 800; margin: 5px 0; color: #000; }
+        .sub-balance { font-size: 18px; color: var(--sber-main); font-weight: 600; }
+
+        /* Кнопки действий */
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            padding: 0 20px;
+            margin-bottom: 30px;
+        }
+
+        .action-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .action-icon {
+            width: 55px;
+            height: 55px;
+            background: var(--white);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: var(--shadow-soft);
+            margin-bottom: 8px;
+            transition: 0.2s;
+        }
+
+        .action-icon:active { transform: scale(0.9); background: #eee; }
+        .action-label { font-size: 11px; font-weight: 600; color: var(--text-dark); text-align: center; }
+
+        /* Секции списков */
+        .section-header {
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .section-title { font-size: 18px; font-weight: 700; }
+        
+        .transaction-list {
+            background: var(--white);
+            margin: 0 20px;
+            border-radius: var(--radius-main);
+            padding: 10px;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .trans-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 10px;
+            border-bottom: 1px solid #f9f9f9;
+        }
+
+        .trans-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #f0fdf4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 18px;
+        }
+
+        .trans-info { flex: 1; }
+        .trans-name { font-weight: 600; font-size: 14px; }
+        .trans-date { font-size: 12px; color: var(--text-gray); }
+        .trans-amount { font-weight: 700; font-size: 15px; }
+        .amt-plus { color: var(--sber-main); }
+        .amt-minus { color: #eb5757; }
+
+        /* Кликер - Спец дизайн */
+        .clicker-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .coin-master {
+            width: 260px;
+            height: 260px;
+            background: radial-gradient(circle, #34d058 0%, #21a038 100%);
+            border-radius: 50%;
+            border: 10px solid rgba(255,255,255,0.2);
+            box-shadow: 0 20px 40px rgba(33, 160, 56, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 80px;
+            font-weight: 900;
+            cursor: pointer;
+            transition: 0.1s;
+            position: relative;
+        }
+
+        .coin-master:active { transform: scale(0.95); }
+
+        /* Нижняя навигация */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 75px;
+            background: var(--white);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid #eee;
+            z-index: 1000;
+        }
+
+        .nav-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #999;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .nav-tab.active { color: var(--sber-main); }
+        .nav-tab-icon { font-size: 24px; margin-bottom: 4px; }
+
+        /* Формы и инпуты */
+        .auth-container {
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .sber-input {
+            width: 100%;
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 18px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .sber-btn {
+            width: 100%;
+            background: var(--sber-main);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* ========================================
+           БЛОК 4: ЛОГИКА (JAVASCRIPT)
+           ========================================
+        */
+    </style>
+</head>
+<body>
+
+<div id="app-shell">
+    
+    <div id="global-loader" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+        <div style="width:50px;height:50px;border:5px solid #f3f3f3;border-top:5px solid var(--sber-main);border-radius:50%;animation:spin 1s linear infinite;"></div>
+        <h2 style="color:var(--sber-main);margin-top:20px;">TRY-BANK</h2>
+    </div>
+
+    <div id="scr-auth" class="screen">
+        <div class="auth-container">
+            <div style="font-size:60px;margin-bottom:20px;">🏦</div>
+            <h1>Вход в мобильный банк</h1>
+            <p style="color:#777;margin-bottom:40px;">Введите данные для доступа к счетам</p>
+            
+            <input type="text" id="inp-reg-name" class="sber-input" placeholder="Ваше Имя">
+            <input type="email" id="inp-email" class="sber-input" placeholder="Электронная почта">
+            <input type="password" id="inp-pass" class="sber-input" placeholder="Пароль">
+            
+            <button class="sber-btn" onclick="authProcess('login')" style="margin-bottom:10px;">Войти</button>
+            <button class="sber-btn" onclick="authProcess('reg')" style="background:#888;">Зарегистрироваться</button>
+        </div>
+    </div>
+
+    <div id="scr-main" class="screen active">
+        <div class="top-nav-bar">
+            <div class="brand-logo"><i>S</i> Try-Bank</div>
+            <div style="font-size:20px;">🔔</div>
+        </div>
+
+        <div class="premium-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div class="card-chip"></div>
+                <div style="font-weight:bold;font-style:italic;">VISA Platinum</div>
+            </div>
+            <div class="card-details" id="card-num-disp">**** **** **** ****</div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+                <div class="card-holder" id="card-name-disp">ЗАГРУЗКА...</div>
+                <div style="font-size:10px;">12/29</div>
+            </div>
+        </div>
+
+        <div class="balance-container">
+            <div class="balance-label">Доступные средства</div>
+            <div class="main-balance"><span id="bal-rub">0.00</span> ₽</div>
+            <div class="sub-balance"><span id="bal-usd">0.00</span> $</div>
+        </div>
+
+        <div class="action-grid">
+            <div class="action-item" onclick="openScreen('clicker')">
+                <div class="action-icon" style="background:#e8f5e9;color:#2e7d32;">🖱</div>
+                <div class="action-label">Кликер</div>
+            </div>
+            <div class="action-item" onclick="openScreen('transfer')">
+                <div class="action-icon" style="background:#e3f2fd;color:#1565c0;">💸</div>
+                <div class="action-label">Перевод</div>
+            </div>
+            <div class="action-item" onclick="openScreen('exchange')">
+                <div class="action-icon" style="background:#fff3e0;color:#ef6c00;">💱</div>
+                <div class="action-label">Обмен</div>
+            </div>
+            <div class="action-item">
+                <div class="action-icon" style="background:#f3e5f5;color:#7b1fa2;">💎</div>
+                <div class="action-label">Бонусы</div>
+            </div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-title">История операций</div>
+            <div style="color:var(--sber-main);font-size:13px;font-weight:bold;">Все</div>
+        </div>
+
+        <div class="transaction-list" id="hist-list">
+            </div>
+    </div>
+
+    <div id="scr-clicker" class="screen">
+        <div class="top-nav-bar">
+            <div onclick="openScreen('main')" style="cursor:pointer;">← Назад</div>
+            <div class="section-title">Майнинг ₽</div>
+            <div style="width:20px;"></div>
+        </div>
+
+        <div class="clicker-box">
+            <h2 id="click-bal-disp">0 ₽</h2>
+            <div class="coin-master" onclick="doTap()">₽</div>
+            <p style="margin-top:20px;color:#777;">Сила нажатия: <b id="click-pwr-disp">1</b> ₽</p>
+        </div>
+
+        <div style="padding:20px;">
+            <h3>Улучшения системы</h3>
+            <div class="transaction-list">
+                <div class="trans-item" onclick="buyUpgrade(500, 2)">
+                    <div class="trans-icon">🚀</div>
+                    <div class="trans-info">
+                        <div class="trans-name">Пакет "Старт" (2₽ за клик)</div>
+                        <div class="trans-date">Цена: 500 ₽</div>
+                    </div>
+                    <button class="sber-btn" style="width:auto;padding:8px 15px;">Купить</button>
+                </div>
+                <div class="trans-item" onclick="buyUpgrade(5000, 10)">
+                    <div class="trans-icon">🚁</div>
+                    <div class="trans-info">
+                        <div class="trans-name">Пакет "Бизнес" (10₽ за клик)</div>
+                        <div class="trans-date">Цена: 5 000 ₽</div>
+                    </div>
+                    <button class="sber-btn" style="width:auto;padding:8px 15px;">Купить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="scr-exchange" class="screen">
+        <div class="top-nav-bar">
+            <div onclick="openScreen('main')" style="cursor:pointer;">← Назад</div>
+            <div class="section-title">Обмен валюты</div>
+            <div style="width:20px;"></div>
+        </div>
+
+        <div id="lic-lock" style="padding:40px 20px;text-align:center;">
+            <div style="font-size:60px;margin-bottom:20px;">🕵️‍♂️</div>
+            <h3>Требуется верификация ЦБ</h3>
+            <p style="color:#666;">Для операций с валютой введите секретный код или пройдите тест.</p>
+            <input type="text" id="lic-code-inp" class="sber-input" placeholder="Введите код">
+            <button class="sber-btn" onclick="checkSecret()">Подтвердить личность</button>
+        </div>
+
+        <div id="lic-unlocked" style="display:none;padding:20px;">
+            <div style="background:#fff;padding:25px;border-radius:20px;box-shadow:var(--shadow-soft);">
+                <p>Курс продажи: <b>1$ = 100₽</b></p>
+                <label style="font-size:12px;color:#888;">Вы отдаете рубли:</label>
+                <input type="number" id="exch-amt" class="sber-input" placeholder="Сумма в ₽">
+                <button class="sber-btn" onclick="doExchange()">Обменять на доллары</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="scr-leaders" class="screen">
+        <div class="header" style="background:var(--white);padding:30px 20px;text-align:center;border-bottom:1px solid #eee;">
+            <h1 style="margin:0;color:var(--sber-main);">Лидеры Банка</h1>
+            <p style="color:#777;">Топ 10 самых богатых клиентов</p>
+        </div>
+        <div id="lead-list" style="padding:10px;">
+            </div>
+    </div>
+
+    <div class="bottom-nav" id="bot-nav" style="display:none;">
+        <div class="nav-tab active" id="tab-main" onclick="openScreen('main', 'tab-main')">
+            <div class="nav-tab-icon">🏠</div>
+            <div>Главная</div>
+        </div>
+        <div class="nav-tab" id="tab-lead" onclick="openScreen('leaders', 'tab-lead')">
+            <div class="nav-tab-icon">🏆</div>
+            <div>Лидеры</div>
+        </div>
+        <div class="nav-tab" onclick="auth.signOut()">
+            <div class="nav-tab-icon">🚪</div>
+            <div>Выход</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    /* ========================================
+       БЛОК 5: ЛОГИКА ПРИЛОЖЕНИЯ
+       ========================================
+    */
+
+    // 1. КОНФИГУРАЦИЯ FIREBASE
+    const firebaseConfig = {
+        apiKey: "AIzaSyD1LQ0vd79jZKVlZCUoH2M0A833JB6SSKU",
+        authDomain: "try-bank-2ca5b.firebaseapp.com",
+        databaseURL: "https://try-bank-2ca5b-default-rtdb.firebaseio.com",
+        projectId: "try-bank-2ca5b",
+        storageBucket: "try-bank-2ca5b.firebasestorage.app",
+        messagingSenderId: "211650984196",
+        appId: "1:211650984196:web:37fe4413eba1970c137851"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const auth = firebase.auth();
+
+    let currentUser = null;
+
+    // 2. ЗАПУСК И ПРОВЕРКА ПОЛЬЗОВАТЕЛЯ
+    setTimeout(() => { document.getElementById('global-loader').style.display='none'; }, 2000);
+
+    auth.onAuthStateChanged(user => {
+        if(user) {
+            db.ref('users/' + user.uid).on('value', snap => {
+                currentUser = snap.val();
+                if(currentUser) syncData();
+            });
+            openScreen('main');
+            document.getElementById('bot-nav').style.display = 'flex';
+        } else {
+            openScreen('auth');
+            document.getElementById('bot-nav').style.display = 'none';
+        }
+    });
+
+    // 3. ФУНКЦИИ АВТОРИЗАЦИИ
+    function authProcess(type) {
+        const email = document.getElementById('inp-email').value;
+        const pass = document.getElementById('inp-pass').value;
+        const name = document.getElementById('inp-reg-name').value;
+
+        if(type === 'reg') {
+            auth.createUserWithEmailAndPassword(email, pass).then(res => {
+                const card = Array.from({length:4}, () => Math.floor(1000+Math.random()*9000)).join(' ');
+                db.ref('users/' + res.user.uid).set({
+                    uid: res.user.uid, name: name, card: card, rub: 1000, usd: 0, pwr: 1, lic: false,
+                    history: [{m: "Бонус за регистрацию", s: "+1000", d: "Сегодня"}]
+                });
+            }).catch(e => alert(e.message));
+        } else {
+            auth.signInWithEmailAndPassword(email, pass).catch(e => alert("Ошибка входа!"));
+        }
+    }
+
+    // 4. СИНХРОНИЗАЦИЯ ИНТЕРФЕЙСА
+    function syncData() {
+        document.getElementById('card-name-disp').innerText = currentUser.name;
+        document.getElementById('card-num-disp').innerText = currentUser.card;
+        document.getElementById('bal-rub').innerText = Math.floor(currentUser.rub).toLocaleString();
+        document.getElementById('bal-usd').innerText = currentUser.usd.toLocaleString();
+        document.getElementById('click-bal-disp').innerText = Math.floor(currentUser.rub).toLocaleString() + " ₽";
+        document.getElementById('click-pwr-disp').innerText = currentUser.pwr;
+
+        // Лицензия
+        if(currentUser.lic) {
+            document.getElementById('lic-lock').style.display = 'none';
+            document.getElementById('lic-unlocked').style.display = 'block';
+        }
+
+        // История
+        const hList = document.getElementById('hist-list');
+        hList.innerHTML = "";
+        (currentUser.history || []).slice(-5).reverse().forEach(h => {
+            const isPlus = h.s.includes('+');
+            hList.innerHTML += `
+                <div class="trans-item">
+                    <div class="trans-icon">${isPlus ? '💰' : '🛒'}</div>
+                    <div class="trans-info">
+                        <div class="trans-name">${h.m}</div>
+                        <div class="trans-date">${h.d}</div>
+                    </div>
+                    <div class="trans-amount ${isPlus ? 'amt-plus' : 'amt-minus'}">${h.s} ₽</div>
+                </div>
+            `;
+        });
+    }
+
+    // 5. ИГРОВАЯ ЛОГИКА
+    function doTap() {
+        db.ref('users/' + currentUser.uid).child('rub').set(currentUser.rub + currentUser.pwr);
+    }
+
+    function buyUpgrade(cost, pwr) {
+        if(currentUser.rub >= cost) {
+            db.ref('users/' + currentUser.uid).update({
+                rub: currentUser.rub - cost,
+                pwr: pwr
+            });
+            alert("Пакет услуг подключен!");
+        } else alert("Недостаточно средств на счете!");
+    }
+
+    function checkSecret() {
+        const code = document.getElementById('lic-code-inp').value;
+        if(code === "emil228") {
+            db.ref('users/' + currentUser.uid).update({ lic: true });
+            alert("Личность подтверждена! Доступ к валюте открыт.");
+        } else {
+            alert("Неверный код доступа.");
+        }
+    }
+
+    function doExchange() {
+        const amt = parseFloat(document.getElementById('exch-amt').value);
+        if(amt > 0 && currentUser.rub >= amt) {
+            db.ref('users/' + currentUser.uid).update({
+                rub: currentUser.rub - amt,
+                usd: currentUser.usd + (amt / 100)
+            });
+            alert("Обмен выполнен успешно!");
+        }
+    }
+
+    // 6. НАВИГАЦИЯ
+    function openScreen(id, tabId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('scr-' + id).classList.add('active');
+        if(tabId) {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+        }
+        if(id === 'leaders') loadLeaders();
+    }
+
+    function loadLeaders() {
+        db.ref('users').orderByChild('rub').limitToLast(10).once('value', snap => {
+            const lList = document.getElementById('lead-list');
+            lList.innerHTML = "";
+            let users = [];
+            snap.forEach(s => { users.push(s.val()); });
+            users.reverse().forEach((u, i) => {
+                lList.innerHTML += `
+                    <div class="transaction-list" style="margin-bottom:10px;">
+                        <div class="trans-item">
+                            <div class="trans-rank" style="margin-right:15px;font-weight:900;color:#ccc;">#${i+1}</div>
+                            <div class="trans-info">
+                                <div class="trans-name">${u.name}</div>
+                                <div class="trans-date">${u.card}</div>
+                            </div>
+                            <div class="trans-amount amt-plus">${Math.floor(u.rub).toLocaleString()} ₽</div>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+    }
+
+    // Исправление для анимации кликов (необязательно, но красиво)
+    window.addEventListener('click', (e) => {
+        if(e.target.classList.contains('coin-master')) {
+            const tapEffect = document.createElement('div');
+            tapEffect.innerText = "+" + currentUser.pwr;
+            tapEffect.style.position = 'absolute';
+            tapEffect.style.left = e.clientX + 'px';
+            tapEffect.style.top = e.clientY + 'px';
+            tapEffect.style.color = 'var(--sber-main)';
+            tapEffect.style.fontWeight = 'bold';
+            tapEffect.style.pointerEvents = 'none';
+            tapEffect.style.transition = '0.5s';
+            document.body.appendChild(tapEffect);
+            setTimeout(() => {
+                tapEffect.style.transform = 'translateY(-100px)';
+                tapEffect.style.opacity = '0';
+                setTimeout(() => tapEffect.remove(), 500);
+            }, 10);
+        }
+    });
+
+    // Конец кода
+</script>
+
+</body>
+</html>
